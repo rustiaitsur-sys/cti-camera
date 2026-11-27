@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamera Absensi CTI</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  margin: 0;
+  padding: 20px;
+  color: #173b70;
+}
+.container {
+  max-width: 520px;
+  margin: 25px auto;
+  background: white;
+  padding: 22px;
+  border-radius: 18px;
+  text-align: center;
+}
+h2 { margin-top: 0; }
+video {
+  width: 100%;
+  background: #111;
+  border-radius: 14px;
+  transform: scaleX(-1);
+}
+canvas { display: none; }
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #174a88;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+#status {
+  margin-top: 14px;
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>ABSENSI GURU CTI</h2>
+  <p>Pengambilan selfie langsung melalui kamera</p>
+
+  <video id="camera" autoplay playsinline></video>
+  <canvas id="canvas"></canvas>
+
+  <button onclick="openCamera()">BUKA KAMERA</button>
+  <button onclick="capturePhoto()">AMBIL SELFIE</button>
+
+  <div id="status">Kamera belum aktif.</div>
+</div>
+
+<script>
+let stream = null;
+
+async function openCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "user",
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
+      audio: false
+    });
+
+    document.getElementById("camera").srcObject = stream;
+    document.getElementById("status").innerText =
+      "Kamera aktif. Silakan ambil selfie.";
+  } catch (error) {
+    document.getElementById("status").innerText =
+      "Kamera gagal dibuka: " + error.message;
+  }
+}
+
+function capturePhoto() {
+  const video = document.getElementById("camera");
+
+  if (!stream || !video.videoWidth) {
+    document.getElementById("status").innerText =
+      "Buka kamera terlebih dahulu.";
+    return;
+  }
+
+  const canvas = document.getElementById("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  canvas.getContext("2d").drawImage(
+    video, 0, 0, canvas.width, canvas.height
+  );
+
+  document.getElementById("status").innerText =
+    "Selfie berhasil diambil. Kamera CTI berfungsi.";
+  
+  stream.getTracks().forEach(track => track.stop());
+}
+</script>
+</body>
+</html>
