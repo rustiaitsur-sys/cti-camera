@@ -1,110 +1,45 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kamera Absensi CTI</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kamera Selfie Absensi CTI</title>
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #f1f5f9;
-  margin: 0;
-  padding: 20px;
-  color: #173b70;
-}
-.container {
-  max-width: 520px;
-  margin: 25px auto;
-  background: white;
-  padding: 22px;
-  border-radius: 18px;
-  text-align: center;
-}
-h2 { margin-top: 0; }
-video {
-  width: 100%;
-  background: #111;
-  border-radius: 14px;
-  transform: scaleX(-1);
-}
-canvas { display: none; }
-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: #174a88;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-}
-#status {
-  margin-top: 14px;
-  font-size: 14px;
-}
-</style>
-</head>
-<body>
-<div class="container">
-  <h2>ABSENSI GURU CTI</h2>
-  <p>Pengambilan selfie langsung melalui kamera</p>
-
-  <video id="camera" autoplay playsinline></video>
-  <canvas id="canvas"></canvas>
-
-  <button onclick="openCamera()">BUKA KAMERA</button>
-  <button onclick="capturePhoto()">AMBIL SELFIE</button>
-
-  <div id="status">Kamera belum aktif.</div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f1f5f9;font-family:Arial,sans-serif;color:#173b70}
+.card{max-width:520px;margin:12px auto;background:#fff;padding:20px;border-radius:18px;text-align:center;box-shadow:0 4px 18px #17203312}
+video{width:100%;max-height:62vh;background:#111;border-radius:14px;object-fit:cover;transform:scaleX(-1)}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:#174a88;color:white;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}#status{margin-top:12px;font-size:14px;line-height:1.5;color:#475569}
+</style></head>
+<body><main class="card">
+<h2>ABSENSI GURU CTI</h2><p>Ambil selfie langsung melalui kamera depan. Galeri tidak tersedia.</p>
+<video id="camera" autoplay playsinline></video>
+<button id="start" onclick="openCamera()">AKTIFKAN KAMERA</button>
+<button id="capture" onclick="capturePhoto()" disabled>AMBIL SELFIE</button>
+<div id="status">Izinkan akses kamera untuk melanjutkan.</div>
+</main>
 <script>
-let stream = null;
-
-async function openCamera() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "user",
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      },
-      audio: false
-    });
-
-    document.getElementById("camera").srcObject = stream;
-    document.getElementById("status").innerText =
-      "Kamera aktif. Silakan ambil selfie.";
-  } catch (error) {
-    document.getElementById("status").innerText =
-      "Kamera gagal dibuka: " + error.message;
-  }
+let stream=null;
+const $=id=>document.getElementById(id);
+async function openCamera(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Browser tidak mendukung kamera langsung.');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  $('camera').srcObject=stream;await $('camera').play();
+  $('capture').disabled=false;$('status').textContent='Kamera aktif. Posisikan wajah lalu tekan AMBIL SELFIE.';
+  $('start').disabled=true;
+ }catch(e){$('status').textContent='Kamera gagal dibuka: '+e.message+'. Periksa izin kamera browser.';}
 }
-
-function capturePhoto() {
-  const video = document.getElementById("camera");
-
-  if (!stream || !video.videoWidth) {
-    document.getElementById("status").innerText =
-      "Buka kamera terlebih dahulu.";
-    return;
-  }
-
-  const canvas = document.getElementById("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  canvas.getContext("2d").drawImage(
-    video, 0, 0, canvas.width, canvas.height
-  );
-
-  document.getElementById("status").innerText =
-    "Selfie berhasil diambil. Kamera CTI berfungsi.";
-  
-  stream.getTracks().forEach(track => track.stop());
+function capturePhoto(){
+ const v=$('camera');if(!stream||!v.videoWidth){$('status').textContent='Aktifkan kamera terlebih dahulu.';return;}
+ const max=1600,scale=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight));
+ const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+ c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ const photo=c.toDataURL('image/jpeg',.78);
+ if(!window.opener){$('status').textContent='Halaman ini harus dibuka dari tombol kamera pada website Absensi CTI.';return;}
+ window.opener.postMessage({type:'CTI_SELFIE_CAPTURED',photo},'*');
+ $('status').textContent='Selfie terkirim kembali ke Absensi CTI. Jendela akan ditutup.';
+ stream.getTracks().forEach(t=>t.stop());setTimeout(()=>window.close(),700);
 }
-</script>
-</body>
-</html>
+window.addEventListener('beforeunload',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());});
+</script></body></html>
